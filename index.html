@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070707">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Battle Log">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Vanguard Battle Log</title>
+<style>
+:root {
+    --bg: #070707;
+    --panel: #101010;
+    --panel2: #161616;
+    --line: #262626;
+    --green: #9AC400;
+    --green-dim: #6d8f00;
+    --white: #f2f2f2;
+    --muted: #909090;
+    --red: #ff5252;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); }
+body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+.app { max-width: 540px; margin: 0 auto; padding: 0 14px 40px; }
+
+.brand { margin: 0 -14px; border-bottom: 2px solid var(--green); }
+.brand img { display: block; width: 100%; height: auto; }
+
+.tabs {
+    display: flex; gap: 2px; overflow-x: auto; margin: 14px -2px 18px;
+    scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+    flex: 1 0 auto; padding: 9px 7px; background: none; border: none;
+    border-bottom: 2px solid var(--line);
+    color: var(--muted); font: italic 800 12px system-ui, sans-serif;
+    text-transform: uppercase; letter-spacing: 0.6px; transform: skewX(-6deg);
+    cursor: pointer; white-space: nowrap;
+}
+.tab.on { color: var(--green); border-bottom-color: var(--green); text-shadow: 0 0 12px rgba(154,196,0,.45); }
+
+h2.sec {
+    font: italic 900 19px system-ui, sans-serif; text-transform: uppercase;
+    letter-spacing: 1.5px; transform: skewX(-6deg); margin: 26px 0 4px;
+    color: var(--white);
+}
+h2.sec .count { color: var(--green); font-size: 12px; letter-spacing: 2px; display: block; margin-bottom: 2px; }
+.rule { height: 2px; background: linear-gradient(90deg, var(--green), transparent 80%); margin-bottom: 12px; }
+
+.empty { color: var(--muted); font-size: 13.5px; padding: 6px 0; }
+.note { color: var(--muted); font-size: 12.5px; margin: 10px 0; }
+.err { color: var(--red); font-size: 13px; margin: 8px 0; }
+
+.callout {
+    border: 1px solid var(--green-dim); border-left: 4px solid var(--green);
+    background: rgba(154,196,0,.07); padding: 10px 12px; margin: 10px 0; font-size: 13.5px;
+}
+.callout b { color: var(--green); display: block; text-transform: uppercase; letter-spacing: 1px; font-size: 12px; margin-bottom: 3px; }
+
+.facts { display: flex; gap: 8px; margin: 8px 0 4px; }
+.fact { flex: 1; background: var(--panel); border: 1px solid var(--line); padding: 10px 6px; text-align: center; }
+.fact b { display: block; font: italic 900 21px system-ui; color: var(--green); }
+.fact span { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
+
+.items { display: flex; flex-direction: column; gap: 8px; }
+.item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--green);
+    padding: 10px 12px;
+}
+.item .main { flex: 1; min-width: 0; }
+.item .name { font-weight: 700; font-size: 14.5px; display: block; overflow-wrap: anywhere; }
+.item .detail { color: var(--muted); font-size: 12.5px; display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.item .record { text-align: right; white-space: nowrap; }
+.item .record b { color: var(--green); display: block; font-size: 14px; }
+.item .record span { color: var(--muted); font-size: 11px; display: block; }
+.placing { color: var(--green); font-weight: 800; }
+
+.badge {
+    flex: 0 0 auto; width: 26px; height: 26px; display: grid; place-items: center;
+    font: italic 900 14px system-ui; transform: skewX(-6deg);
+}
+.tagtest { color: var(--green); font: 800 10px system-ui; letter-spacing: 1px; border: 1px solid var(--green); padding: 1px 5px; border-radius: 3px; margin-left: 6px; }
+.badge.W { background: var(--green); color: #000; }
+.badge.L { background: #2a2a2a; color: var(--red); border: 1px solid var(--red); }
+
+.form { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+.field label, .field .lbl { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--muted); margin-bottom: 6px; }
+input[type=text], input[type=date], textarea {
+    width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--white);
+    padding: 11px 12px; font: 400 15px system-ui; border-radius: 0; outline: none;
+}
+input:focus, textarea:focus { border-color: var(--green); }
+textarea { resize: vertical; min-height: 76px; font-size: 12.5px; font-family: ui-monospace, monospace; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+    background: var(--panel2); border: 1px solid var(--line); color: var(--white);
+    padding: 8px 12px; font: 600 13px system-ui; cursor: pointer; transform: skewX(-6deg);
+}
+.chip.on { background: var(--green); border-color: var(--green); color: #000; }
+.chip.on.dim { background: #2a2a2a; color: var(--red); border-color: var(--red); }
+
+.btn {
+    display: inline-block; padding: 12px 22px; border: none; cursor: pointer;
+    font: italic 900 14px system-ui; text-transform: uppercase; letter-spacing: 1.5px;
+    transform: skewX(-6deg);
+}
+.btn.pri { background: var(--green); color: #000; box-shadow: 0 0 18px rgba(154,196,0,.25); }
+.btn.sec { background: none; border: 1px solid var(--green); color: var(--green); }
+.btn:disabled { opacity: .35; box-shadow: none; cursor: default; }
+.btnrow { margin-top: 4px; }
+
+.del {
+    background: none; border: 1px solid var(--line); color: var(--muted);
+    font: 700 11px system-ui; text-transform: uppercase; letter-spacing: 1px;
+    padding: 6px 9px; cursor: pointer; flex: 0 0 auto;
+}
+.del.armed { border-color: var(--red); color: var(--red); }
+
+.footer {
+    margin-top: 34px; padding-top: 14px; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 11.5px; text-align: center; letter-spacing: .4px;
+}
+.blader { padding: 12px 2px 0; }
+.blader button {
+    background: none; border: none; padding: 0; cursor: pointer;
+    color: var(--green); font: italic 900 17px system-ui; text-transform: uppercase; letter-spacing: 2px;
+}
+.blader button.set { color: var(--muted); font: 600 12.5px system-ui; text-transform: none; letter-spacing: 0.3px; border-bottom: 1px dashed var(--muted); }
+.blader input {
+    background: var(--muted, #161616); border: 1px solid var(--green); color: var(--fg, #f2f2f2);
+    font: 600 15px system-ui; padding: 9px 11px; border-radius: 4px; width: 60%; max-width: 230px; outline: none;
+}
+.blader button.save {
+    background: var(--green); border: none; color: #0a0a0a; font: 800 13px system-ui; text-transform: uppercase;
+    letter-spacing: 1px; padding: 10px 16px; border-radius: 4px; margin-left: 8px; cursor: pointer;
+}
+.footer .slogan { color: var(--green); font: italic 900 13px system-ui; text-transform: uppercase; letter-spacing: 2.5px; display: block; margin-bottom: 5px; }
+</style>
+</head>
+<body>
+<div class="app">
+    <div class="brand"><img src="header.jpg" alt="Beyblade X Vanguard - Where Bladers Rise"></div>
+    <div id="blader" class="blader"></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="view"></div>
+    <div class="footer">
+        <span class="slogan">Where Bladers Rise</span>
+        Saved on this phone only. Nothing is shared or sent. Use Backup on the Battle Log tab to copy or restore your whole log. Vanguard Battle Log v1.6.
+    </div>
+</div>
+<script>
+'use strict';
+const KEY = 'vanguardBattleLog.v1';
+const CAPACITY = 500;
+
+const PART_TYPES = [
+    ['blade', 'Blades', 'Blade'],
+    ['lock', 'Lock chips', 'Lock chip'],
+    ['main', 'Main blades', 'Main blade'],
+    ['over', 'Over blades', 'Over blade'],
+    ['metal', 'Metal blades', 'Metal blade'],
+    ['assist', 'Assist blades', 'Assist blade'],
+    ['ratchet', 'Ratchets', 'Ratchet'],
+    ['bit', 'Bits', 'Bit'],
+];
+
+const FORMATS = [
+    ['1v1', '1v1', 1],
+    ['2v2', '2v2', 2],
+    ['3v3', '3v3', 3],
+    ['3v3sub', '3v3 + sub', 4],
+];
+function formatNeed(k) { const f = FORMATS.find(x => x[0] === k); return f ? f[2] : 1; }
+function formatLabel(k) { const f = FORMATS.find(x => x[0] === k); return f ? f[1] : k; }
+function joinAnd(list) { return list.length <= 1 ? (list[0] || '') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]; }
+function combosLabel(b) {
+    const cs = Array.isArray(b.cs) && b.cs.length ? b.cs : [b.c];
+    if (b.f === '3v3sub' && cs.length === 4) return cs.slice(0, 3).join(' · ') + ' (+' + cs[3] + ' sub)';
+    return cs.join(' · ');
+}
+
+let state = load();
+function load() {
+    try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+            const d = JSON.parse(raw);
+            if (d && Array.isArray(d.parts) && Array.isArray(d.combos) && Array.isArray(d.tournaments) && Array.isArray(d.battles)) {
+                if (typeof d.blader !== 'string') d.blader = '';
+                d.battles.forEach(b => { if (b.k !== 'test') b.k = 'battle'; });
+                return d;
+            }
+        }
+    } catch (e) {}
+    return { blader: '', parts: [], combos: [], tournaments: [], battles: [] };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function today() {
+    const n = new Date();
+    return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+}
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(d) {
+    const p = (d || '').split('-');
+    if (p.length !== 3) return d;
+    const y = +p[0], m = +p[1], day = +p[2];
+    if (!y || !m || !day || m < 1 || m > 12) return d;
+    return day + ' ' + MONTHS[m - 1] + ' ' + y;
+}
+function recordOf(pred) {
+    let w = 0, l = 0;
+    for (const b of state.battles) { if (!pred(b)) continue; if (b.r === 'W') w++; else l++; }
+    return { w, l };
+}
+function computeRivals() {
+    const map = new Map();
+    for (const b of state.battles) {
+        const name = (b.o || '').trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        let r = map.get(key);
+        if (!r) { r = { key, name, w: 0, l: 0, tw: 0, tl: 0, lastD: b.d, lastR: b.r, theirBeys: [] }; map.set(key, r); }
+        if (b.k === 'test') { if (b.r === 'W') r.tw++; else r.tl++; }
+        else { if (b.r === 'W') r.w++; else r.l++; }
+        if (b.d >= r.lastD) { r.lastD = b.d; r.lastR = b.r; }
+        if (b.oc && !r.theirBeys.includes(b.oc)) r.theirBeys.push(b.oc);
+    }
+    return [...map.values()].sort((a, b) => (b.w + b.l + b.tw + b.tl) - (a.w + a.l + a.tw + a.tl));
+}
+
+function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* two-tap delete state */
+let armedDel = null;
+
+/* form state, kept per tab so re-renders don't lose input */
+let form = {};
+function resetForm(tab) { form = {}; }
+
+const TABS = [
+    ['armoury', 'Armoury'],
+    ['combos', 'Combos'],
+    ['log', 'Battle Log'],
+    ['rivals', 'Rivals'],
+    ['tournaments', 'Tournaments'],
+];
+let tab = 'armoury';
+
+function renderTabs() {
+    document.getElementById('tabs').innerHTML = TABS.map(([id, label]) =>
+        `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}">${label}</button>`).join('');
+}
+
+function sec(label, heading) {
+    return `<h2 class="sec">${heading ? `<span class="count">${esc(label)}</span>${esc(heading)}` : esc(label)}</h2><div class="rule"></div>`;
+}
+function delBtn(id, what) {
+    const armed = armedDel === id;
+    return `<button class="del ${armed ? 'armed' : ''}" data-del="${id}" data-what="${esc(what)}">${armed ? 'Sure?' : 'Delete'}</button>`;
+}
+
+/* ---------- ARMOURY ---------- */
+function viewArmoury() {
+    const f = Object.assign({ type: 'blade', name: '' }, form);
+    let h = '';
+    const owned = PART_TYPES.map(([type, label]) => [type, label, state.parts.filter(p => p.type === type)]).filter(([, , list]) => list.length > 0);
+    if (owned.length === 0) h += `<p class="empty">No parts yet. Add your first one below.</p>`;
+    for (const [, label, list] of owned) {
+        h += sec(list.length + ' owned', label);
+        h += `<div class="items">` + list.map(p =>
+            `<div class="item"><div class="main"><span class="name">${esc(p.name)}</span></div>${delBtn('part:' + p.id, p.name)}</div>`).join('') + `</div>`;
+    }
+    h += sec('Add a part');
+    const trimmed = f.name.trim();
+    const dupe = trimmed !== '' && state.parts.some(p => p.type === f.type && p.name.toLowerCase() === trimmed.toLowerCase());
+    h += `<div class="form">
+        <div class="field"><span class="lbl">Type</span><div class="chips">
+            ${PART_TYPES.map(([v, , l]) => `<button class="chip ${f.type === v ? 'on' : ''}" data-f="type" data-v="${v}">${l}</button>`).join('')}
+        </div></div>
+        <div class="field"><label for="in-part">Part name</label><input id="in-part" type="text" data-input="name" value="${esc(f.name)}" autocomplete="off"></div>
+        ${dupe ? '<p class="err">That part is already in your armoury.</p>' : ''}
+        <div class="btnrow"><button class="btn pri" data-act="add-part" ${trimmed === '' || dupe ? 'disabled' : ''}>Add part</button></div>
+    </div>`;
+    return h;
+}
+
+/* ---------- COMBOS ---------- */
+function comboName(f) {
+    if (f.mode === 'cx') {
+        const core = [f.main || f.over, f.metal, f.assist, f.lock].filter(x => x).join(' ');
+        const complete = f.lock && (f.main || f.over) && f.assist;
+        return complete ? [core, f.ratchet, f.bit].filter(x => x).join(' ') : '';
+    }
+    return f.blade ? [f.blade, f.ratchet, f.bit].filter(x => x).join(' ') : '';
+}
+
+function viewCombos() {
+    const f = Object.assign({ mode: 'classic', blade: '', lock: '', main: '', over: '', metal: '', assist: '', ratchet: '', bit: '', notes: '', quickName: '' }, form);
+    const byType = (t) => state.parts.filter(p => p.type === t);
+    const name = comboName(f);
+    const dupe = name !== '' && state.combos.some(c => c.name.toLowerCase() === name.toLowerCase());
+    const quick = (f.quickName || '').trim();
+    const quickDupe = quick !== '' && state.combos.some(c => c.name.toLowerCase() === quick.toLowerCase());
+    let h = sec(state.combos.length + ' built', 'Your combos');
+    h += state.combos.length === 0 ? `<p class="empty">No combos yet. Type one straight in below - no parts needed.</p>` : `<div class="items">` + state.combos.map(c => {
+        const rec = recordOf(b => b.k !== 'test' && (b.c === c.name || (Array.isArray(b.cs) && b.cs.includes(c.name))));
+        const played = rec.w + rec.l;
+        return `<div class="item"><div class="main"><span class="name">${esc(c.name)}</span>
+            <span class="detail">${played > 0 ? rec.w + 'W · ' + rec.l + 'L' : 'Not battled yet'}${c.notes ? ' · ' + esc(c.notes) : ''}</span></div>
+            ${delBtn('combo:' + c.id, c.name)}</div>`;
+    }).join('') + `</div>`;
+    h += sec('Build a combo');
+    h += `<div class="form">
+        <div class="field"><label for="in-quick">Quick add - just the combo name</label><input id="in-quick" type="text" data-input="quickName" value="${esc(f.quickName || '')}" placeholder="e.g. Phoenix Wing 1-70 Gear Unite" autocomplete="off"></div>
+        ${quickDupe ? '<p class="err">You already have that combo.</p>' : ''}
+        <div class="btnrow"><button class="btn pri" data-act="quick-combo" ${quick === '' || quickDupe ? 'disabled' : ''}>Add combo</button></div>
+    </div>`;
+    h += `<div class="field"><span class="lbl">Or build it from your parts - system</span><div class="chips">
+        <button class="chip ${f.mode === 'classic' ? 'on' : ''}" data-f="mode" data-v="classic">Classic</button>
+        <button class="chip ${f.mode === 'cx' ? 'on' : ''}" data-f="mode" data-v="cx">CX (Custom Line)</button>
+    </div></div>`;
+    const row = (k, l, list) => list.length === 0 ? '' :
+        `<div class="field"><span class="lbl">${l}</span><div class="chips">${list.map(p =>
+            `<button class="chip ${f[k] === p.name ? 'on' : ''}" data-f="${k}" data-v="${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div></div>`;
+    const missing = f.mode === 'cx'
+        ? !(byType('lock').length && (byType('main').length || byType('over').length) && byType('assist').length)
+        : !byType('blade').length;
+    if (missing) {
+        h += `<p class="note">${f.mode === 'cx'
+            ? 'Piece-by-piece needs a lock chip, a main or over blade and an assist blade in your armoury. Add them on the Armoury tab, or quick add the combo name above.'
+            : 'Add a blade on the Armoury tab, or quick add the combo name above.'}</p>`;
+    } else {
+        h += `<div class="form">`;
+        if (f.mode === 'cx') {
+            h += row('lock', 'Lock chip', byType('lock'));
+            h += row('main', 'Main blade', byType('main'));
+            h += row('over', 'Over blade', byType('over'));
+            h += `<p class="note">Pick a main blade or an over blade, not both.</p>`;
+            if (byType('metal').length) h += row('metal', 'Metal blade (Expand, with an over blade)', byType('metal'));
+            h += row('assist', 'Assist blade', byType('assist'));
+        } else {
+            h += row('blade', 'Blade', byType('blade'));
+        }
+        h += row('ratchet', 'Ratchet (optional)', byType('ratchet'));
+        h += row('bit', 'Bit (optional)', byType('bit'));
+        h += `<p class="note">Ratchet and bit are optional - blades like Bison have a ratchet built in, and bits like Turbo and Operate replace both.</p>`;
+        const stillNeed = f.mode === 'cx'
+            ? [f.lock ? '' : 'a lock chip', (f.main || f.over) ? '' : 'a main or over blade', f.assist ? '' : 'an assist blade'].filter(x => x)
+            : [f.blade ? '' : 'a blade'].filter(x => x);
+        h += `<div class="field"><label for="in-notes">Notes (optional)</label><input id="in-notes" type="text" data-input="notes" value="${esc(f.notes)}" autocomplete="off"></div>
+            ${name !== '' ? `<p class="note">Saves as ${esc(name)}</p>` : `<p class="err">Pick ${joinAnd(stillNeed)} above - then Add combo lights up.</p>`}
+            ${dupe ? '<p class="err">You already have that combo.</p>' : ''}
+            <div class="btnrow"><button class="btn pri" data-act="add-combo" ${name === '' || dupe ? 'disabled' : ''}>${name === '' && !dupe ? 'Add combo (incomplete)' : 'Add combo'}</button></div>
+        </div>`;
+    }
+    return h;
+}
+
+
+function viewLog() {
+    const f = Object.assign({ kind: 'battle', format: '1v1', picks: [], opp: '', oppCombo: '', result: '', date: today(), tourney: '', restoreText: '' }, form);
+    const need = formatNeed(f.format);
+    const picks = f.picks || [];
+    const total = recordOf(b => b.k !== 'test');
+    const tests = recordOf(b => b.k === 'test');
+    const played = total.w + total.l;
+    const winRate = played > 0 ? Math.round((total.w / played) * 100) : 0;
+    const full = state.battles.length >= CAPACITY;
+    const canLog = !full && picks.length === need && f.opp.trim() !== '' && (f.result === 'W' || f.result === 'L') && f.date !== '';
+    const rivals = computeRivals();
+    const sorted = state.battles.slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+
+    let h = sec('The record');
+    h += played === 0 ? `<p class="empty">No battles logged yet. Your record builds from the first one.</p>`
+        : `<div class="facts">
+            <div class="fact"><b>${played}</b><span>Battles</span></div>
+            <div class="fact"><b>${total.w}</b><span>Won</span></div>
+            <div class="fact"><b>${total.l}</b><span>Lost</span></div>
+            <div class="fact"><b>${winRate}%</b><span>Win rate</span></div>
+        </div>`;
+    if (tests.w + tests.l > 0) h += `<p class="note">Testing: ${tests.w}W · ${tests.l}L, not counted in the record.</p>`;
+
+    h += sec('Log a battle');
+    if (state.combos.length === 0) {
+        h += `<div class="callout"><b>Combos first</b>Add a combo on the Combos tab first. You can type the name straight in, no parts needed.</div>`;
+    } else {
+        h += `<div class="form">
+            ${full ? `<div class="callout"><b>Log full</b>All ${CAPACITY} battle slots are used. Copy a backup below, then delete old battles to make room.</div>` : ''}
+            <div class="field"><span class="lbl">Type</span><div class="chips">
+                <button class="chip ${f.kind !== 'test' ? 'on' : ''}" data-f="kind" data-v="battle">Battle</button>
+                <button class="chip ${f.kind === 'test' ? 'on' : ''}" data-f="kind" data-v="test">Test</button>
+            </div></div>
+            <p class="note">Tests never touch your record or rival logs.</p>
+            <div class="field"><span class="lbl">Format</span><div class="chips">
+                ${FORMATS.map(([k, label]) => `<button class="chip ${f.format === k ? 'on' : ''}" data-f="format" data-v="${k}">${label}</button>`).join('')}
+            </div></div>
+            <div class="field"><span class="lbl">Your combo${need > 1 ? 's' : ''} - pick ${need}${f.format === '3v3sub' ? ' (3, then the sub last)' : ''}${picks.length > 0 ? ` · ${picks.length} of ${need}` : ''}</span><div class="chips">${state.combos.map(c =>
+                `<button class="chip ${picks.includes(c.name) ? 'on' : ''}" data-pick="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div></div>
+            <div class="field"><label for="in-opp">Opponent</label><input id="in-opp" type="text" data-input="opp" value="${esc(f.opp)}" autocomplete="off"></div>
+            ${rivals.length > 0 ? `<div class="chips">${rivals.slice(0, 8).map(r =>
+                `<button class="chip ${f.opp === r.name ? 'on' : ''}" data-f="opp" data-v="${esc(r.name)}">${esc(r.name)}</button>`).join('')}</div>` : ''}
+            <div class="field"><label for="in-oc">Their bey or combo (optional)</label><input id="in-oc" type="text" data-input="oppCombo" value="${esc(f.oppCombo)}" autocomplete="off"></div>
+            <div class="field"><span class="lbl">Result</span><div class="chips">
+                <button class="chip ${f.result === 'W' ? 'on' : ''}" data-f="result" data-v="W">Win</button>
+                <button class="chip ${f.result === 'L' ? 'on dim' : ''}" data-f="result" data-v="L">Loss</button>
+            </div></div>
+            <div class="field"><label for="in-date">Date</label><input id="in-date" type="date" data-input="date" value="${esc(f.date)}"></div>
+            ${state.tournaments.length > 0 ? `<div class="field"><span class="lbl">Tournament (optional)</span><div class="chips">
+                <button class="chip ${f.tourney === '' ? 'on' : ''}" data-f="tourney" data-v="">None</button>
+                ${state.tournaments.map(t => `<button class="chip ${f.tourney === t.name ? 'on' : ''}" data-f="tourney" data-v="${esc(t.name)}">${esc(t.name)}</button>`).join('')}</div></div>` : ''}
+            <div class="btnrow"><button class="btn pri" data-act="log-battle" ${canLog ? '' : 'disabled'}>Log ${f.kind === 'test' ? 'test' : 'battle'}</button></div>
+        </div>`;
+    }
+
+    h += sec('Save & move your log', 'Backup');
+    h += `<p class="note">Updating or reinstalling the app? Copy a backup first and keep it somewhere safe (like a note or WhatsApp message to yourself), then paste it back here and tap Restore backup twice. ${state.battles.length} of ${CAPACITY} battle slots used.</p>
+        <div class="form">
+            <div class="btnrow"><button class="btn sec" data-act="copy-backup">Copy backup</button></div>
+            <textarea data-input="restoreText" placeholder="Paste a backup here to restore it">${esc(f.restoreText)}</textarea>
+            <div class="btnrow"><button class="btn sec" data-act="restore" ${f.restoreText.trim() === '' ? 'disabled' : ''}>${form.restoreArmed ? 'This replaces everything. Tap again to restore' : 'Restore backup'}</button></div>
+            ${form.restoreMsg ? `<p class="err">${esc(form.restoreMsg)}</p>` : ''}
+        </div>`;
+
+    if (sorted.length > 0) {
+        h += sec('Newest first', 'Battles');
+        h += `<div class="items">` + sorted.map(b =>
+            `<div class="item"><span class="badge ${b.r}">${b.r}</span>
+            <div class="main"><span class="name">vs ${esc(b.o)}${b.oc ? ` (${esc(b.oc)})` : ''}${b.k === 'test' ? '<span class="tagtest">TEST</span>' : ''}</span>
+            <span class="detail">${fmtDate(b.d)}${b.f ? ' · ' + formatLabel(b.f) : ''} · ${esc(combosLabel(b))}${b.t ? ' · ' + esc(b.t) : ''}</span></div>
+            ${delBtn('battle:' + b.id, 'this battle')}</div>`).join('') + `</div>`;
+    }
+    return h;
+}
+
+
+/* ---------- RIVALS ---------- */
+function viewRivals() {
+    const rivals = computeRivals();
+    let h = sec(rivals.length > 0 ? rivals.length + ' rivals' : 'Head to head', 'Rivals');
+    h += rivals.length === 0 ? `<p class="empty">Log battles and your record against each opponent builds here.</p>`
+        : `<div class="items">` + rivals.map(r => {
+            const played = r.w + r.l;
+            const tplayed = r.tw + r.tl;
+            const pct = played > 0 ? Math.round((r.w / played) * 100) : 0;
+            return `<div class="item"><div class="main"><span class="name">${esc(r.name)}</span>
+                <span class="detail">Last met ${fmtDate(r.lastD)}, ${r.lastR === 'W' ? 'you won' : 'they won'}${r.theirBeys.length > 0 ? ' · Their beys: ' + esc(r.theirBeys.join(', ')) : ''}</span></div>
+                <span class="record"><b>${r.w}W · ${r.l}L</b><span>${played > 0 ? pct + '% in battles' : 'no battles yet'}</span>${tplayed > 0 ? `<span>${r.tw}W · ${r.tl}L testing</span>` : ''}</span></div>`;
+        }).join('') + `</div>`;
+    return h;
+}
+
+
+/* ---------- TOURNAMENTS ---------- */
+function viewTournaments() {
+    const f = Object.assign({ name: '', date: today(), placing: '', format: '3v3', deck: [] }, form);
+    const need = formatNeed(f.format);
+    const canAdd = f.name.trim() !== '' && f.date !== '' && f.deck.length === need;
+    const sorted = state.tournaments.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+    const deckLabel = (t) => (t.format === '3v3sub' && t.deck.length === 4)
+        ? t.deck.slice(0, 3).join(', ') + ' (+' + t.deck[3] + ' sub)'
+        : t.deck.join(', ');
+    let h = sec(state.tournaments.length + ' entered', 'Tournaments');
+    h += sorted.length === 0 ? `<p class="empty">No tournaments yet. Add your next one below and log your placing with the deck you ran.</p>`
+        : `<div class="items">` + sorted.map(t => {
+            const rec = recordOf(b => b.k !== 'test' && b.t === t.name);
+            const played = rec.w + rec.l;
+            return `<div class="item"><div class="main"><span class="name">${esc(t.name)}${t.placing ? ` · <span class="placing">${esc(t.placing)}</span>` : ''}</span>
+                <span class="detail">${fmtDate(t.date)}${t.format ? ' · ' + formatLabel(t.format) : ''}${t.deck.length > 0 ? ' · Deck: ' + esc(deckLabel(t)) : ''}${played > 0 ? ` · ${rec.w}W · ${rec.l}L on the day` : ''}</span></div>
+                ${delBtn('tourney:' + t.id, t.name)}</div>`;
+        }).join('') + `</div>`;
+    h += sec('Add a tournament');
+    h += `<div class="form">
+        <div class="field"><label for="in-tname">Tournament name</label><input id="in-tname" type="text" data-input="name" value="${esc(f.name)}" autocomplete="off"></div>
+        <div class="field"><label for="in-tdate">Date</label><input id="in-tdate" type="date" data-input="date" value="${esc(f.date)}"></div>
+        <div class="field"><label for="in-tplace">Placing (e.g. 1st, Top 4)</label><input id="in-tplace" type="text" data-input="placing" value="${esc(f.placing)}" autocomplete="off"></div>
+        <div class="field"><span class="lbl">Format</span><div class="chips">
+            ${FORMATS.map(([k, label]) => `<button class="chip ${f.format === k ? 'on' : ''}" data-f="format" data-v="${k}">${label}</button>`).join('')}
+        </div></div>
+        ${state.combos.length > 0 ? `<div class="field"><span class="lbl">Deck - pick ${need} combo${need > 1 ? 's' : ''}${f.format === '3v3sub' ? ' (3, then the sub last)' : ''}${f.deck.length > 0 ? ` · ${f.deck.length} of ${need}` : ''}</span><div class="chips">${state.combos.map(c =>
+            `<button class="chip ${f.deck.includes(c.name) ? 'on' : ''}" data-deck="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div></div>`
+        : `<p class="note">Add combos on the Combos tab to pick your deck.</p>`}
+        <div class="btnrow"><button class="btn pri" data-act="add-tourney" ${canAdd ? '' : 'disabled'}>Add tournament</button></div>
+    </div>`;
+    return h;
+}
+
+
+
+let editingBlader = false;
+function renderBlader() {
+    const el = document.getElementById('blader');
+    if (editingBlader) {
+        el.innerHTML = `<input id="blader-input" type="text" maxlength="24" value="${esc(state.blader)}" placeholder="Your blader name" autocomplete="off"><button class="save" data-act="save-blader">Save</button>`;
+        const inp = document.getElementById('blader-input');
+        inp.focus();
+        inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); saveBlader(); } });
+    } else {
+        el.innerHTML = state.blader
+            ? `<button data-act="edit-blader" title="Tap to change">${esc(state.blader)}</button>`
+            : `<button class="set" data-act="edit-blader">Set your blader name</button>`;
+    }
+}
+function saveBlader() {
+    const inp = document.getElementById('blader-input');
+    state.blader = (inp ? inp.value : '').trim();
+    editingBlader = false;
+    save(); render();
+}
+
+function render() {
+    renderBlader();
+    renderTabs();
+    const view = document.getElementById('view');
+    view.innerHTML = tab === 'armoury' ? viewArmoury()
+        : tab === 'combos' ? viewCombos()
+        : tab === 'log' ? viewLog()
+        : tab === 'rivals' ? viewRivals()
+        : viewTournaments();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+    const el = e.target.closest('button');
+    if (!el) return;
+
+    if (el.dataset.tab) { tab = el.dataset.tab; armedDel = null; resetForm(); render(); return; }
+
+    if (el.dataset.f !== undefined && el.dataset.v !== undefined) {
+        const k = el.dataset.f, v = el.dataset.v;
+        if (k === 'main' && v) { form.over = ''; form.metal = ''; }
+        if ((k === 'over' || k === 'metal') && v) form.main = '';
+        if (k === 'mode') { form.blade = form.lock = form.main = form.over = form.metal = form.assist = form.ratchet = form.bit = ''; }
+        if (k === 'format') { form.picks = []; form.deck = []; }
+        form[k] = v;
+        render();
+        return;
+    }
+    if (el.dataset.pick !== undefined) {
+        const need = formatNeed(form.format || '1v1');
+        const picks = form.picks || [];
+        const c = el.dataset.pick;
+        form.picks = picks.includes(c) ? picks.filter(x => x !== c) : (picks.length >= need ? picks : [...picks, c]);
+        render();
+        return;
+    }
+    if (el.dataset.deck !== undefined) {
+        const need = formatNeed(form.format || '3v3');
+        const deck = form.deck || [];
+        const c = el.dataset.deck;
+        form.deck = deck.includes(c) ? deck.filter(x => x !== c) : (deck.length >= need ? deck : [...deck, c]);
+        render();
+        return;
+    }
+    if (el.dataset.del) {
+        const id = el.dataset.del;
+        if (armedDel !== id) { armedDel = id; render(); return; }
+        armedDel = null;
+        const [kind, rid] = id.split(':');
+        if (kind === 'part') state.parts = state.parts.filter(p => p.id !== rid);
+        if (kind === 'combo') state.combos = state.combos.filter(c => c.id !== rid);
+        if (kind === 'battle') state.battles = state.battles.filter(b => b.id !== rid);
+        if (kind === 'tourney') state.tournaments = state.tournaments.filter(t => t.id !== rid);
+        save(); render(); return;
+    }
+
+    const act = el.dataset.act;
+    if (!act || el.disabled) return;
+
+    if (act === 'add-part') {
+        const name = (form.name || '').trim();
+        if (!name) return;
+        state.parts.push({ id: uid(), type: form.type || 'blade', name });
+        form.name = '';
+        save(); render();
+    } else if (act === 'add-combo') {
+        const name = comboName(Object.assign({ mode: 'classic' }, form));
+        if (!name) return;
+        state.combos.push({ id: uid(), name, notes: (form.notes || '').trim() || undefined });
+        resetForm();
+        save(); render();
+    } else if (act === 'quick-combo') {
+        const name = (form.quickName || '').trim();
+        if (!name) return;
+        if (state.combos.some(c => c.name.toLowerCase() === name.toLowerCase())) return;
+        state.combos.push({ id: uid(), name });
+        form.quickName = '';
+        save(); render();
+    } else if (act === 'log-battle') {
+        const need = formatNeed(form.format || '1v1');
+        const picks = (form.picks || []).slice(0, need);
+        if (picks.length !== need) return;
+        state.battles.unshift({
+            id: uid(), d: form.date || today(), k: form.kind === 'test' ? 'test' : 'battle',
+            f: form.format || '1v1', cs: picks, c: picks.join(' · '),
+            o: (form.opp || '').trim(),
+            oc: (form.oppCombo || '').trim() || undefined, r: form.result, t: form.tourney || undefined,
+        });
+        form.opp = ''; form.oppCombo = ''; form.result = ''; form.picks = [];
+        save(); render();
+    } else if (act === 'add-tourney') {
+        state.tournaments.push({
+            id: uid(), name: (form.name || '').trim(), date: form.date || today(),
+            placing: (form.placing || '').trim() || undefined, format: form.format || '3v3', deck: form.deck || [],
+        });
+        resetForm();
+        save(); render();
+    } else if (act === 'edit-blader') {
+        editingBlader = true; render();
+    } else if (act === 'save-blader') {
+        saveBlader();
+    } else if (act === 'copy-backup') {
+        const data = JSON.stringify({ version: 1, blader: state.blader, parts: state.parts, combos: state.combos, tournaments: state.tournaments, battles: state.battles });
+        const done = (ok) => { form.restoreMsg = ok ? '' : ''; flash(el, ok ? 'Copied' : 'Select all + copy'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(data).then(() => done(true), () => legacyCopy(data, el));
+        } else legacyCopy(data, el);
+    } else if (act === 'restore') {
+        if (!form.restoreArmed) { form.restoreArmed = true; render(); return; }
+        form.restoreArmed = false;
+        let parsed;
+        try { parsed = JSON.parse(form.restoreText); } catch (e) {
+            form.restoreMsg = 'That backup could not be read. Paste the copied text exactly.';
+            render(); return;
+        }
+        if (!parsed || !Array.isArray(parsed.parts) || !Array.isArray(parsed.combos) || !Array.isArray(parsed.tournaments) || !Array.isArray(parsed.battles)) {
+            form.restoreMsg = 'That backup is missing data. Paste the copied text exactly.';
+            render(); return;
+        }
+        state = { blader: typeof parsed.blader === 'string' ? parsed.blader : '', parts: parsed.parts, combos: parsed.combos, tournaments: parsed.tournaments, battles: parsed.battles.slice(0, CAPACITY) };
+        state.battles.forEach(b => { if (b.k !== 'test') b.k = 'battle'; });
+        resetForm();
+        save(); render();
+    }
+});
+
+function legacyCopy(text, el) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); flash(el, 'Copied'); } catch (e) { flash(el, 'Copy failed'); }
+    document.body.removeChild(ta);
+}
+function flash(el, msg) {
+    const old = el.textContent;
+    el.textContent = msg;
+    setTimeout(() => { el.textContent = old; }, 1500);
+}
+
+document.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-input]');
+    if (!el) return;
+    form[el.dataset.input] = el.value;
+    /* re-render to update disabled states, then restore focus */
+    const id = el.id;
+    const pos = el.selectionStart;
+    render();
+    if (id) {
+        const again = document.getElementById(id);
+        if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e2) {} }
+    }
+});
+
+render();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
+}
+</script>
+</body>
+</html>
